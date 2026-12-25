@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.14
+// @version      0.2.15
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -2043,6 +2043,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     new ResizeObserver(() => {
       const b = $(".box");
       if (b.clientHeight > 60) $(".shape path").setAttribute("d", edge(b.clientWidth, b.clientHeight));
+      makeRoom();
     }).observe($(".box"));
     const box = $(".box");
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, (e) => {
@@ -2429,6 +2430,18 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (t.clues.length) el.append(clueList(t, onPicture));
       if (t.note && !onPicture) el.append(make("p", t.note));
     }
+    let moved = null;
+    function makeRoom() {
+      const list = document.querySelector('[class*="_listItemWrapper_"]')?.parentElement?.parentElement, open = list && !box.hidden && !box.classList.contains("closed") && getComputedStyle(list).position === "absolute" ? list : null;
+      if (moved && moved !== open) Object.assign(moved.style, { left: "", right: "", bottom: "", opacity: "" });
+      if (!(moved = open)) return;
+      Object.assign(list.style, { left: "auto", right: "1rem", bottom: "5.5rem" });
+      const r = list.getBoundingClientRect(), solid = (e) => {
+        for (; e && !e.contains(list) && !e.closest(".gm-style"); e = e.parentElement) if (!/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(e).backgroundColor)) return true;
+        return false;
+      };
+      list.style.opacity = [0.02, 0.25, 0.5, 0.75, 0.98].some((y) => [0.1, 0.9].some((x) => solid(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)))) ? "0" : "";
+    }
     function draw() {
       showSpots();
       const wrong = wrongMode(), at = where(), playing = at === "live", a = access();
@@ -2574,6 +2587,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         update();
         openOld();
       }
+      makeRoom();
     }, 500);
     const load = async (url) => {
       try {
@@ -2606,7 +2620,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.14")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.15")) newest = "new";
       return true;
     }
     async function newMaps() {
