@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.16
+// @version      0.2.17
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -836,7 +836,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
             ink.setTransform(1, 0, 0, 1, 0, 0);
             ink.globalAlpha = 1;
             ink.globalCompositeOperation = "copy";
-            ink.fillStyle = inside || !much ? "transparent" : "rgba(0,0,0,.32)";
+            ink.fillStyle = inside || !much ? "transparent" : "rgba(0,0,0,.16)";
             ink.fillRect(0, 0, w, h);
             if (!much) return;
             ink.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -1686,7 +1686,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const lights = lighting(el);
       let lit = 0;
       function light(ms) {
-        const seen = pins.filter((p) => p.box && !p.label.hidden), to = globalThis.CircledMetaShapes.shade !== false && seen.length ? 1 : 0;
+        const seen = pins.filter((p) => p.box && !p.label.hidden), to = globalThis.CircledMetaShapes.shade !== false && pins.length ? 1 : 0;
         lit = clamp(lit + (to ? ms : -ms) / 250, 0, 1);
         lights.grow(seen, ms);
         if (lit !== to || seen.some((p) => p.glow < 1)) refresh();
@@ -2708,7 +2708,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.16")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.17")) newest = "new";
       return true;
     }
     async function newMaps() {
