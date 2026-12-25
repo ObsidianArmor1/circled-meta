@@ -2,13 +2,15 @@
 
 See the clues in each GeoGuessr round, circled in the photo by Claude, and where in the world they point.
 
-It only works on its own maps, because the clues were written ahead of time: [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474) and [Circled Meta NMPZ](https://www.geoguessr.com/maps/6b2dd48b48382652f3a8002c). It's free, and you don't need an account or an API key.
+It only works on its own maps, because the clues were written ahead of time: [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474) and [Circled Meta NMPZ](https://www.geoguessr.com/maps/6b2dd48b48382652f3a8002c). It's free, and you don't need a Claude account or an API key.
 
 ## Install
 
 1. Get [Tampermonkey](https://www.tampermonkey.net/). In Chrome, also turn on "Allow User Scripts" in Tampermonkey's details on the extensions page.
 2. **[Install Circled Meta](https://raw.githubusercontent.com/ObsidianArmor1/circled-meta/main/circled-meta.user.js)**
 3. If GeoGuessr is already open, refresh it.
+
+It has only been tested in Chrome so far.
 
 ## Play
 
@@ -43,7 +45,8 @@ They're behind the sliders button at the top of the panel. To get hints while yo
 
 ### Parties and challenges
 
-- Clues only show up once the round is over for everyone.
+- In a party, clues only show up once the round is over for everyone. With a challenge link, they show up after your own guess, so don't spoil it for the others.
+- "Outline clues while I play" only works in private parties. It stays off in public ones and in challenge links.
 - The number keys go to clues instead of sending emojis. You can still send emojis from the wheel, on **E**.
 - The results map is bigger, so the clue areas are easier to see. You can turn that off in the settings.
 

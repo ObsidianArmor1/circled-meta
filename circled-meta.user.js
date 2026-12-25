@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.5
+// @version      0.2.6
 // @description  See the clues in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1318,7 +1318,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         }
       };
     }
-    function open(picture, before, { corner = 62 } = {}) {
+    function open(picture, before, { corner = 62, gone } = {}) {
       const el = document.createElement("div");
       el.className = "pano turnable";
       el.innerHTML = `<style>${STYLE}</style><canvas role="img" aria-label="Panorama of this round"></canvas><svg aria-hidden="true"></svg><div class="labels"></div><div class="compass" aria-hidden="true"><b>N</b></div>${["left", "right", "top", "bottom"].map((s) => `<div class="side ${s}" role="group" aria-label="Clues out of view, ${s}"></div>`).join("")}`;
@@ -1342,6 +1342,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
           failed.set(key, (failed.get(key) ?? 0) + 1);
           loading.delete(key);
         }
+        if (!over && !tiles.size && !arrived.length && whole[0].every((k) => failed.get(k) > 1)) return gone?.();
         refresh();
       }
       const use = (key, bitmap) => {
@@ -1809,7 +1810,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
   var count = 0;
   var worker = null;
   var file = (name) => new Promise((ok, no) => {
-    const failed = () => no(new Error("Couldn't get the clues. Check your connection."));
+    const failed = () => no(new Error("Couldn't get the clues. Try reloading the page."));
     GM_xmlhttpRequest({
       method: "GET",
       url: `${"https://huggingface.co/datasets/riot1/circled-meta/resolve/main"}/${name}`,
@@ -2198,11 +2199,12 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const round = shown;
       if (kept && kept.round !== round) drop();
       if (!kept) {
-        const made = around(t) ? P.open(t.picture, looked.get(round), { corner: 62 }) : P.openPhoto(t.picture, { corner: 62, failed: () => {
+        const lost = () => {
           drop();
           t.failed = true;
           draw();
-        } });
+        };
+        const made = around(t) ? P.open(t.picture, looked.get(round), { corner: 62, gone: lost }) : P.openPhoto(t.picture, { corner: 62, failed: lost });
         kept = { round, view: made };
         $(".kept").append(made.el);
         made.setClues(marked(t), false);
@@ -2536,7 +2538,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.5")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.6")) newest = "new";
       return true;
     }
     async function newMaps() {
