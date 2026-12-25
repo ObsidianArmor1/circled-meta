@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.6
-// @description  See the clues in each round of the Circled Meta maps, and where in the world they point.
+// @version      0.2.7
+// @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
 // @noframes
@@ -1321,7 +1321,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     function open(picture, before, { corner = 62, gone } = {}) {
       const el = document.createElement("div");
       el.className = "pano turnable";
-      el.innerHTML = `<style>${STYLE}</style><canvas role="img" aria-label="Panorama of this round"></canvas><svg aria-hidden="true"></svg><div class="labels"></div><div class="compass" aria-hidden="true"><b>N</b></div>${["left", "right", "top", "bottom"].map((s) => `<div class="side ${s}" role="group" aria-label="Clues out of view, ${s}"></div>`).join("")}`;
+      el.innerHTML = `<style>${STYLE}</style><canvas role="img" aria-label="Panorama of this round"></canvas><svg aria-hidden="true"></svg><div class="labels"></div><div class="compass" aria-hidden="true"><b>N</b></div>${["left", "right", "top", "bottom"].map((s) => `<div class="side ${s}" role="group" aria-label="Metas out of view, ${s}"></div>`).join("")}`;
       const canvas = el.querySelector("canvas"), svg = el.querySelector("svg"), paint = painter(canvas);
       const veils = document.createElementNS("http://www.w3.org/2000/svg", "g");
       svg.append(veils);
@@ -1810,7 +1810,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
   var count = 0;
   var worker = null;
   var file = (name) => new Promise((ok, no) => {
-    const failed = () => no(new Error("Couldn't get the clues. Try reloading the page."));
+    const failed = () => no(new Error("Couldn't get the metas. Try reloading the page."));
     GM_xmlhttpRequest({
       method: "GET",
       url: `${"https://huggingface.co/datasets/riot1/circled-meta/resolve/main"}/${name}`,
@@ -1953,14 +1953,14 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     <div class="body">
       <p class="note"></p>
       <div class="settings" hidden>
-        <span class="switch"><button role="switch" data-set="spotsOn">Outline clues while I play</button></span>
-        <span class="switch"><button role="switch" data-set="shade">Darken around the chosen clue</button></span>
-        <span class="switch"><button role="switch" data-set="areasOn">Show clue areas on the map</button></span>
+        <span class="switch"><button role="switch" data-set="spotsOn">Outline metas while I play</button></span>
+        <span class="switch"><button role="switch" data-set="shade">Darken around the chosen meta</button></span>
+        <span class="switch"><button role="switch" data-set="areasOn">Show meta areas on the map</button></span>
         <span class="switch"><button role="switch" data-set="bigMap">Make the party map big</button></span>
       </div>
       <div class="rounds row" role="group" aria-label="Look back at a round" hidden></div>
       <div class="card">
-      <div class="feed" tabindex="0" role="region" aria-label="Claude's guess and the clues"><div class="own" hidden></div></div>
+      <div class="feed" tabindex="0" role="region" aria-label="Claude's guess and the metas"><div class="own" hidden></div></div>
       <div class="row acts"><button data-photo class="main" hidden></button></div>
       </div>
       <p class="note pick" hidden></p>
@@ -1969,7 +1969,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
   </section>
   <div class="tip" role="status"></div>
   <div class="kept" aria-hidden="true" inert></div>
-  <section class="pop" popover="manual" aria-label="Clues on the photo" hidden><div class="picture"></div><p class="soon" role="status"></p><button data-photo class="back"><i>C</i>Back to results</button><p class="aside"></p></section>`;
+  <section class="pop" popover="manual" aria-label="Metas on the photo" hidden><div class="picture"></div><p class="soon" role="status"></p><button data-photo class="back"><i>C</i>Back to results</button><p class="aside"></p></section>`;
     const $ = (s) => root.querySelector(s);
     const edge = (w, h) => `M-6 .5H${w - 14}Q${w} .5 ${w - 4} 13.5L${w - 13} ${h - 15}Q${w - 17.5} ${h - 0.5} ${w - 32} ${h - 0.5}H-6Z`;
     new ResizeObserver(() => {
@@ -2010,7 +2010,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         r = await saved({ type: "round", round });
         if (r && !r.error) break;
       }
-      if (r?.none || !r || r.error) own.set(key, { error: r?.none ? "There are no clues for this round." : r?.error || "Couldn't get the clues. Try reloading the page." });
+      if (r?.none || !r || r.error) own.set(key, { error: r?.none ? "There are no metas for this round." : r?.error || "Couldn't get the metas. Try reloading the page." });
       else {
         own.set(key, { ...r.guess });
         lessons.set(key, { ...r.lesson, picture: r.picture });
@@ -2096,7 +2096,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     function clueList(t, onPicture) {
       const areas = areasOf(t), el = make("div", "", "clues");
       el.setAttribute("role", "group");
-      el.setAttribute("aria-label", "Clues");
+      el.setAttribute("aria-label", "Metas");
       let n = 0, at = 0;
       t.clues.forEach((c, i) => {
         const number = c.box ? ++n : 0, id = c.area ? at++ : -1, a = areas[id], can = a && !(view.round === shown && view.on === "none");
@@ -2321,9 +2321,9 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         if (!all.length) return;
         take();
         if (e.repeat) return;
-        if (!clue) tip(0, "", all.length > 1 ? `This round only has ${all.length} clues` : "This round only has 1 clue");
+        if (!clue) tip(0, "", all.length > 1 ? `This round only has ${all.length} metas` : "This round only has 1 meta");
         else if (i < 0) tip(n, P.titleOf(clue.see)[0], "has no area on the map", COLORS[t.clues.indexOf(clue)]);
-        else if (!on.areasOn) tip(0, "", "Clue areas are turned off in the settings");
+        else if (!on.areasOn) tip(0, "", "Meta areas are turned off in the settings");
         else {
           tip();
           picked = picked === id ? "" : id;
@@ -2360,7 +2360,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const onPicture = !t.failed;
       if (onPicture) {
         photo.hidden = false;
-        photo.replaceChildren("See clues in photo", make("kbd", "C"));
+        photo.replaceChildren("See metas in photo", make("kbd", "C"));
       }
       if (t.clues.length) el.append(clueList(t, onPicture));
       if (t.note && !onPicture) el.append(make("p", t.note));
@@ -2378,20 +2378,20 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       box.classList.toggle("playing", playing || Boolean(wrong));
       $(".toggle").setAttribute("aria-expanded", String(opened[at]));
       $(".toggle").setAttribute("aria-label", opened[at] ? "Fold up Circled Meta" : "Open Circled Meta");
-      $(".note").textContent = wrong ? `Play this map in ${MODES[wrong.mode]} to see its clues.` : "";
+      $(".note").textContent = wrong ? `Play this map in ${MODES[wrong.mode]} to see its metas.` : "";
       $(".settings").hidden = Boolean(wrong) || !settingsOpen && !playing;
       $(".gear").setAttribute("aria-expanded", String(settingsOpen));
       for (const b of root.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", String(on[b.dataset.set]));
       $("[data-set=bigMap]").parentNode.hidden = !a.party;
       $("[data-set=areasOn]").parentNode.hidden = !a.review;
-      $("[data-set=spotsOn]").title = "Shows where the clues are, without saying what they mean. In challenges, only in private parties.";
+      $("[data-set=spotsOn]").title = "Shows where the metas are, without saying what they mean. In challenges, only in private parties.";
       drawRounds(a);
       drawOwn(at === "result");
       const over = !$(".rounds").hidden, all = over && wholeGame();
       box.classList.toggle("over", over);
       box.classList.toggle("whole", all);
       $(".pick").hidden = !all;
-      $(".pick").textContent = all ? `${totals(a)}Pick a round to see its clues.` : "";
+      $(".pick").textContent = all ? `${totals(a)}Pick a round to see its metas.` : "";
       const link = $(".update");
       link.hidden = !newest || at !== "result";
       link.textContent = newest === "opened" ? "Refresh GeoGuessr after updating" : "Update available";
@@ -2538,7 +2538,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.6")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.7")) newest = "new";
       return true;
     }
     async function newMaps() {
