@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.18
+// @version      0.2.19
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -795,7 +795,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       };
     }
     const STYLE = `.pano { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; } .pano.turnable { touch-action: none; cursor: grab; } .pano.over { cursor: pointer; } .pano.held { cursor: grabbing; }
-    .pano > canvas, .pano > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .pano > .whole { object-fit: contain; } .pano > svg, .pano > .light { pointer-events: none; } .pano > .light { mix-blend-mode: color-dodge; }
+    .pano > canvas, .pano > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .pano > .whole { object-fit: contain; } .pano > svg, .pano > .light { pointer-events: none; } .pano > .light.in { mix-blend-mode: color-dodge; }
     .pano path { fill: none; stroke-linejoin: round; } .pano .edge { stroke: rgba(0,0,0,.55); stroke-width: 6; } .pano .shade { stroke: rgba(0,0,0,.42); stroke-width: 5; filter: blur(2.5px); } .pano .soft { filter: blur(.45px); } .pano .link.soft { filter: blur(.45px) drop-shadow(0 0 2px rgba(0,0,0,.6)); }
     .pano:not(.still) .shade { stroke: rgba(0,0,0,.3); stroke-width: 4.5; filter: none; } .pano:not(.still) .soft, .pano:not(.still) .link.soft { filter: none; }
     .pano .label { position: absolute; left: 0; top: 0; width: max-content; max-width: min(calc(384px * var(--k, 1)), 80vw); box-sizing: border-box; padding: 8px 12px 9px; background: rgba(30,26,44,.94); color: #f1f1f3; border: 2px solid; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.4); pointer-events: none; font: calc(15px * var(--k, 1))/1.4 system-ui, sans-serif; text-wrap: pretty; } .pano .label[hidden] { display: none; }
@@ -813,10 +813,11 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     .pop .pano .side button, .kept .pano .side button { position: static; display: flex; align-items: center; gap: 7px; padding: 4px 9px 4px 7px; border: 2px solid #665d82; border-radius: 10px; background: rgba(30,26,44,.94); color: #fff; font: 700 14px/1.5 GeoGuessr, system-ui, sans-serif; pointer-events: auto; cursor: pointer; } .pop .pano .side button:hover { background: #3a3354; } .pop .pano .right button, .kept .pano .right button { flex-direction: row-reverse; padding: 4px 7px 4px 9px; }
     .pano .side i { min-width: 20px; height: 20px; border-radius: 5px; background: var(--color); color: #1e1a2c; font: 700 13px/20px system-ui, sans-serif; text-align: center; } .pano .side .arrow { color: var(--color); font-weight: 700; font-size: 16px; line-height: 20px; } .pano .side .name { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pano .compass { position: absolute; left: 16px; bottom: 16px; width: 46px; height: 46px; border-radius: 50%; background: rgba(30,26,44,.85); color: #fff; font: 700 12px/1 system-ui, sans-serif; pointer-events: none; } .pano .compass b { position: absolute; inset: 0; text-align: center; padding-top: 5px; } .pano .compass b::after { content: ""; position: absolute; left: 50%; top: 19px; margin-left: -4px; border: 4px solid transparent; border-top: 0; border-bottom: 12px solid #e5484d; }`;
-    const SHEET = '<canvas class="light" aria-hidden="true"></canvas>';
+    const SHEETS = '<canvas class="light" aria-hidden="true"></canvas><canvas class="light in" aria-hidden="true"></canvas>';
+    const RINGS = [1, 0.84, 0.69, 0.55, 0.42, 0.3, 0.19, 0.09].map((v) => 60 * v);
     const soft = (t) => t * t * (3 - 2 * t);
     function lighting(el) {
-      const c = el.querySelector(".light"), ink = c.getContext("2d");
+      const [around, inside] = [...el.querySelectorAll(".light")].map((c) => c.getContext("2d"));
       let blank = true;
       return {
         grow(pins, ms) {
@@ -825,18 +826,34 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         draw(pins, W, H, much) {
           if (!much && blank) return;
           blank = !much;
-          c.width = Math.round(W / 2);
-          c.height = Math.round(H / 2);
-          c.style.opacity = much;
+          for (const ink of [around, inside]) {
+            ink.canvas.width = Math.round(W / 2);
+            ink.canvas.height = Math.round(H / 2);
+            ink.canvas.style.opacity = much;
+            ink.scale(0.5, 0.5);
+          }
           if (!much) return;
-          ink.scale(0.5, 0.5);
-          ink.fillStyle = "#3b3b3b";
-          for (const p of pins) {
-            const d = p.box && p.lines[0].getAttribute("d");
-            if (d) {
-              ink.globalAlpha = soft(p.glow ?? 0);
-              ink.fill(new Path2D(d));
+          const shapes = pins.flatMap((p) => {
+            const d = p.box && p.glow && p.lines[0].getAttribute("d");
+            return d ? [[new Path2D(d), soft(p.glow)]] : [];
+          });
+          const all = new Path2D(), groups = [[all, 1], ...shapes.filter(([, share]) => share < 1)];
+          for (const [path, share] of shapes) if (share === 1) all.addPath(path);
+          around.lineJoin = "round";
+          inside.fillStyle = "#3b3b3b";
+          for (const [path, share] of groups) {
+            around.globalAlpha = 0.045 * share;
+            for (const wide of RINGS) {
+              around.lineWidth = wide;
+              around.stroke(path);
             }
+          }
+          around.globalCompositeOperation = "destination-out";
+          around.globalAlpha = 1;
+          for (const [path, share] of shapes) {
+            around.fill(path);
+            inside.globalAlpha = share;
+            inside.fill(path);
           }
         }
       };
@@ -1213,7 +1230,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const el = document.createElement("div"), photo = photoOf(picture);
       el.className = "pano still";
       const facing2 = picture.lined?.yaw, compass = Number.isFinite(facing2);
-      el.innerHTML = `<style>${STYLE}</style>${SHEET}<svg aria-hidden="true"></svg><div class="labels"></div>${compass ? `<div class="compass" aria-hidden="true"><b style="transform:rotate(${-facing2}deg)">N</b></div>` : ""}`;
+      el.innerHTML = `<style>${STYLE}</style>${SHEETS}<svg aria-hidden="true"></svg><div class="labels"></div>${compass ? `<div class="compass" aria-hidden="true"><b style="transform:rotate(${-facing2}deg)">N</b></div>` : ""}`;
       const svg = el.querySelector("svg"), labels = el.querySelector(".labels");
       const veil = document.createElementNS("http://www.w3.org/2000/svg", "path");
       veil.setAttribute("class", "veil");
@@ -1429,7 +1446,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     function open(picture, before, { corner = 62, gone } = {}) {
       const el = document.createElement("div");
       el.className = "pano turnable";
-      el.innerHTML = `<style>${STYLE}</style><canvas role="img" aria-label="Panorama of this round"></canvas>${SHEET}<svg aria-hidden="true"></svg><div class="labels"></div><div class="compass" aria-hidden="true"><b>N</b></div>${["left", "right", "top", "bottom"].map((s) => `<div class="side ${s}" role="group" aria-label="Metas out of view, ${s}"></div>`).join("")}`;
+      el.innerHTML = `<style>${STYLE}</style><canvas role="img" aria-label="Panorama of this round"></canvas>${SHEETS}<svg aria-hidden="true"></svg><div class="labels"></div><div class="compass" aria-hidden="true"><b>N</b></div>${["left", "right", "top", "bottom"].map((s) => `<div class="side ${s}" role="group" aria-label="Metas out of view, ${s}"></div>`).join("")}`;
       const canvas = el.querySelector("canvas"), svg = el.querySelector("svg"), paint = painter(canvas);
       const veils = document.createElementNS("http://www.w3.org/2000/svg", "g");
       svg.append(veils);
@@ -2696,7 +2713,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.18")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.19")) newest = "new";
       return true;
     }
     async function newMaps() {
