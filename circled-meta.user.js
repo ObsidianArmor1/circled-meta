@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.0
+// @version      0.2.1
 // @description  See the clues in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1925,7 +1925,10 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     .gear[aria-expanded=true] { background: #3a3354; } .settings { display: flex; flex-direction: column; gap: 8px; }
     .pick { text-wrap: balance; }
     /* The pin is centered over the clue numbers and the words start where the clue names do. */ .guess { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; } .guess .pin { flex: none; width: 24px; height: 32px; margin-left: -4px; } .guess div div { color: #b0aac2; }
-    .acts button { flex: 1; } .acts { flex-wrap: nowrap; } button.main { background: #ffb91a; border-color: #ffb91a; color: #1e1a2c; font-weight: 600; } button.main:hover { background: #ffca52; } kbd { font: inherit; font-size: 12px; opacity: .75; margin-left: 6px; }
+    .acts { flex-wrap: nowrap; gap: 8px; margin: 2px -8px 3px; } .acts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; white-space: nowrap; padding: 5px 10px; background: #3f3760; border-color: #6d6293; box-shadow: 0 3px 0 #14111e; font-weight: 600; } .acts button[hidden] { display: none; } .acts button:hover { background: #504678; }
+    /* Pressed, a button goes down onto its edge. */
+    .acts button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #14111e; } .acts button.main { flex: 1 0 auto; background: #ffb91a; border-color: #ffd978; box-shadow: 0 3px 0 #b87708; color: #1e1a2c; } .acts button.main:hover { background: #ffca52; } .acts button.main:active { box-shadow: 0 1px 0 #b87708; }
+    .acts kbd { flex: none; min-width: 18px; border-radius: 4px; background: #c9cbd2; color: #1e1a2c; font: 700 12px/18px system-ui, sans-serif; text-align: center; } .acts .main kbd { background: #1e1a2c; color: #ffb91a; }
     .body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
     .body > :not(.card), .card > :not(.feed) { flex-shrink: 0; } .card { display: flex; flex-direction: column; gap: 8px; min-height: 0; } .card:not(:has(> :not([hidden], :empty))), .whole .card { display: none; }
     /* Once the game is over the round is in a card of its own, so the clue numbers in it aren't taken for rounds. */
@@ -2371,7 +2374,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const onPicture = !t.failed;
       if (onPicture) {
         photo.hidden = false;
-        photo.replaceChildren(around(t) ? "Look around" : "See clues", make("kbd", "C"));
+        photo.replaceChildren("See clues in photo", make("kbd", "C"));
       }
       if (t.clues.length) el.append(clueList(t, onPicture));
       if (t.lookalike) {
