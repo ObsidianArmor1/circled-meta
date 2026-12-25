@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.8
+// @version      0.2.9
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -962,6 +962,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         clearTimeout(wait);
       } };
     }
+    const numberOf = (e) => Number(/^[1-9]$/.test(e.key) ? e.key : /^Digit([1-9])$/.exec(e.code)?.[1] ?? 0);
     async function tile(pano, key) {
       const [z, x, y] = key.split("/");
       const r = await fetch(`https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=apiv3&panoid=${encodeURIComponent(pano)}&nbt=1&fover=2&zoom=${z}&x=${x}&y=${y}`, { credentials: "omit", signal: AbortSignal.timeout(1e4) });
@@ -1303,8 +1304,9 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
             if (!e.repeat) does();
             return true;
           }
-          if (!/^[1-9]$/.test(e.key) || !pins.length || more && !pins[e.key - 1]) return false;
-          if (!e.repeat) pick(e.key - 1 === picked ? -1 : e.key - 1);
+          const n = numberOf(e);
+          if (!n || !pins.length || more && !pins[n - 1]) return false;
+          if (!e.repeat) pick(n - 1 === picked ? -1 : n - 1);
           return true;
         },
         close() {
@@ -1759,11 +1761,12 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
             else if (pins[to] !== current) goTo(pins[to]);
             return true;
           }
-          if (/^[1-9]$/.test(e.key) && pins[e.key - 1]) {
-            if (!e.repeat) goTo(pins[e.key - 1]);
+          const n = numberOf(e);
+          if (n && pins[n - 1]) {
+            if (!e.repeat) goTo(pins[n - 1]);
             return true;
           }
-          if (/^[1-9]$/.test(e.key) && pins.length && !more) {
+          if (n && pins.length && !more) {
             if (!e.repeat) goBack();
             return true;
           }
@@ -1802,7 +1805,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         }
       };
     }
-    globalThis.CircledMetaPano = { titleOf, open, openPhoto, ready, tilt, traced, layout, fitIn, tie, follow, aim, limits, glide, ease, flight, toDirection, inPicture, toScreen, outline, facing, turn, sharpEnough, visibleTiles, fovForZoom };
+    globalThis.CircledMetaPano = { titleOf, numberOf, open, openPhoto, ready, tilt, traced, layout, fitIn, tie, follow, aim, limits, glide, ease, flight, toDirection, inPicture, toScreen, outline, facing, turn, sharpEnough, visibleTiles, fovForZoom };
   })();
 
   // src/main.js
@@ -2275,7 +2278,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const at = e.target === host ? root.activeElement : e.target;
       return at?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at?.tagName);
     };
-    const digitOf = (e) => /^[1-9]$/.test(e.key) && !/^Numpad/.test(e.code) ? Number(e.key) : 0;
+    const digitOf = (e) => /^Numpad/.test(e.code) ? 0 : P.numberOf(e);
     const emojis = () => Boolean(document.querySelector('[class*="_emoteContainer_"]'));
     addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typing(e) || !here() || wrongMode()) return;
@@ -2542,7 +2545,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.8")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.9")) newest = "new";
       return true;
     }
     async function newMaps() {
