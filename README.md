@@ -41,12 +41,12 @@ You can also wait until the game is over, and look back at any round from the pa
 
 ### Settings
 
-They're behind the sliders button at the top of the panel. To get hints while you play, turn on "Outline metas while I play". It marks where the metas are, but not what they mean. It's off by default.
+They're behind the sliders button at the top of the panel. To get hints before you guess, turn on "Outline metas during the round". It marks where the metas are, but not what they mean. It's off by default.
 
 ### Parties and challenges
 
 - In a party, metas only show up once the round is over for everyone. With a challenge link, they show up after your own guess, so don't spoil it for the others.
-- "Outline metas while I play" only works in private parties. It stays off in public ones and in challenge links.
+- "Outline metas during the round" only works in private parties. It stays off in public ones and in challenge links.
 - The number keys go to metas instead of sending emojis. You can still send emojis from the wheel, on **E**.
 - The results map is bigger, so the meta areas are easier to see. You can turn that off in the settings.
 

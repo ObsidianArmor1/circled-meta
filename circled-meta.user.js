@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.7
+// @version      0.2.8
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1953,7 +1953,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     <div class="body">
       <p class="note"></p>
       <div class="settings" hidden>
-        <span class="switch"><button role="switch" data-set="spotsOn">Outline metas while I play</button></span>
+        <span class="switch"><button role="switch" data-set="spotsOn">Outline metas during the round</button></span>
         <span class="switch"><button role="switch" data-set="shade">Darken around the chosen meta</button></span>
         <span class="switch"><button role="switch" data-set="areasOn">Show meta areas on the map</button></span>
         <span class="switch"><button role="switch" data-set="bigMap">Make the party map big</button></span>
@@ -2394,10 +2394,14 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       $(".pick").textContent = all ? `${totals(a)}Pick a round to see its metas.` : "";
       const link = $(".update");
       link.hidden = !newest || at !== "result";
-      link.textContent = newest === "opened" ? "Refresh GeoGuessr after updating" : "Update available";
+      link.textContent = newest === "opened" ? "Refresh to finish updating" : "Update available";
     }
     $(".update").href = "https://raw.githubusercontent.com/ObsidianArmor1/circled-meta/main/circled-meta.user.js";
-    $(".update").addEventListener("click", () => {
+    $(".update").addEventListener("click", (e) => {
+      if (newest === "opened") {
+        e.preventDefault();
+        return location.reload();
+      }
       newest = "opened";
       setTimeout(draw);
     });
@@ -2538,7 +2542,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.7")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.8")) newest = "new";
       return true;
     }
     async function newMaps() {
