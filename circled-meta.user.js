@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.1
+// @version      0.2.2
 // @description  See the clues in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -312,7 +312,13 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       }
       return null;
     }
-    globalThis.CircledMetaGame = { modeOf, mapPage, partyPage, soloToken, resultsToken, challengeToken, gameHere, challenge, decodePano, access, answerView, liveView, reviewView, distance, kmBetween, estimateScore, exactScores, findGame };
+    const newer = (a, b) => {
+      if (![a, b].every((v) => /^\d+(\.\d+){1,3}$/.test(v))) return false;
+      const x = a.split(".").map(Number), y = b.split(".").map(Number);
+      for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+      return false;
+    };
+    globalThis.CircledMetaGame = { newer, modeOf, mapPage, partyPage, soloToken, resultsToken, challengeToken, gameHere, challenge, decodePano, access, answerView, liveView, reviewView, distance, kmBetween, estimateScore, exactScores, findGame };
   })();
 
   // src/ranks.js
@@ -1892,7 +1898,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     if (document.documentElement?.hasAttribute("data-circled-meta")) return;
     document.documentElement?.setAttribute("data-circled-meta", "");
     const G = globalThis.CircledMetaGame, P = globalThis.CircledMetaPano;
-    let game = null, maps = [], shown = "", path = location.pathname;
+    let game = null, maps = [], newest = "", shown = "", path = location.pathname;
     const own = /* @__PURE__ */ new Map();
     const lessons = /* @__PURE__ */ new Map();
     const looked = /* @__PURE__ */ new Map();
@@ -1923,7 +1929,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     .low { top: 150px; max-height: calc(100vh - 262px); } .closed.low { top: min(490px, 100vh - 230px); }
     header button svg { display: block; width: 16px; height: 16px; } .closed .gear, .playing .gear { display: none; } .toggle .chevron { transform: rotate(90deg); }
     .gear[aria-expanded=true] { background: #3a3354; } .settings { display: flex; flex-direction: column; gap: 8px; }
-    .pick { text-wrap: balance; }
+    .pick { text-wrap: balance; } .update { align-self: center; margin-top: 2px; color: #ffb91a; font-size: 13px; text-underline-offset: 3px; } .update[hidden] { display: none; } .update:hover { color: #ffca52; }
     /* The pin is centered over the clue numbers and the words start where the clue names do. */ .guess { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; } .guess .pin { flex: none; width: 24px; height: 32px; margin-left: -4px; } .guess div div { color: #b0aac2; }
     .acts { flex-wrap: nowrap; gap: 8px; margin: 2px -8px 3px; } .acts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; white-space: nowrap; padding: 5px 10px; background: #3f3760; border-color: #6d6293; box-shadow: 0 3px 0 #14111e; font-weight: 600; } .acts button[hidden] { display: none; } .acts button:hover { background: #504678; }
     /* Pressed, a button goes down onto its edge. */
@@ -1980,6 +1986,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       <div class="row acts"><button data-photo class="main" hidden></button></div>
       </div>
       <p class="note pick" hidden></p>
+      <a class="update" target="_blank" rel="noopener" hidden></a>
     </div>
   </section>
   <div class="tip" role="status"></div>
@@ -2411,7 +2418,15 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       box.classList.toggle("whole", all);
       $(".pick").hidden = !all;
       $(".pick").textContent = all ? `${totals(a)}Pick a round to see its clues.` : "";
+      const link = $(".update");
+      link.hidden = !newest || at !== "result";
+      link.textContent = newest === "opened" ? "Refresh GeoGuessr after updating" : "Update available";
     }
+    $(".update").href = "https://raw.githubusercontent.com/ObsidianArmor1/circled-meta/main/circled-meta.user.js";
+    $(".update").addEventListener("click", () => {
+      newest = "opened";
+      setTimeout(draw);
+    });
     let settingsOpen = false;
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"), folds = !b && e.target.closest("header");
@@ -2552,6 +2567,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         const m = await saved({ type: "maps" });
         if (Array.isArray(m?.maps)) {
           maps = m.maps;
+          if (G.newer(m.latest, "0.2.2")) newest = "new";
           break;
         }
       }
