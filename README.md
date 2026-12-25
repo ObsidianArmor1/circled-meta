@@ -37,7 +37,8 @@ You can also wait until the game is over, and look back at any round from the pa
 |---|---|
 | **C** | Opens and closes the photo with the metas |
 | **1–9** | Goes to that meta, in the photo or on the map. Press it again to go back |
-| **← →** | In the photo, goes through the metas one by one. **A** goes back to the start |
+| **Tab** | Goes through the metas one by one, in the photo or on the map. **Shift+Tab** goes back |
+| **← →** | In the photo, does the same. **A** goes back to the start |
 | **Shift** | In the photo, hold it and point at a meta to see it by itself |
 | **V** | Hold it during a round to hide the panel and the outlines, along with GeoGuessr's own buttons. In the photo, it hides the metas until you press it again |
 
