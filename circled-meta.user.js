@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.2
+// @version      0.2.3
 // @description  See the clues in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -2007,7 +2007,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (cls) e.className = cls;
       return e;
     };
-    const on = Object.fromEntries(["spotsOn", "shade", "areasOn", "bigMap"].map((k) => [k, settings.get(k)])), opened = { live: false, result: false, wrong: true, ...settings.get("opened") };
+    const on = Object.fromEntries(["spotsOn", "shade", "areasOn", "bigMap"].map((k) => [k, settings.get(k)])), opened = { live: false, result: true, wrong: true, ...settings.get("opened") };
     globalThis.CircledMetaShapes.shade = on.shade;
     const MODES = { nmpz: "NMPZ", nomove: "No Move" };
     const party = G.challenge();
@@ -2567,7 +2567,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         const m = await saved({ type: "maps" });
         if (Array.isArray(m?.maps)) {
           maps = m.maps;
-          if (G.newer(m.latest, "0.2.2")) newest = "new";
+          if (G.newer(m.latest, "0.2.3")) newest = "new";
           break;
         }
       }
