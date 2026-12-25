@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.13
+// @version      0.2.14
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1316,7 +1316,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       function pointed(e) {
         if (el.closest(".bare")) return -1;
         const open2 = pins.find((p) => p.rect && within(p.rect, e));
-        return pins.indexOf(open2 ?? under(pins, e.clientX, e.clientY, el.clientWidth * el.clientHeight * 0.15));
+        return pins.indexOf(open2 ?? under(pins, e.clientX, e.clientY, el.clientWidth * el.clientHeight * 0.5));
       }
       const within = (b, e) => e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h;
       el.addEventListener("pointermove", (e) => el.classList.toggle("over", pointed(e) >= 0));
@@ -1745,7 +1745,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         const r = el.getBoundingClientRect();
         return [e.clientX - r.left, e.clientY - r.top];
       };
-      const pointed = (e) => el.closest(".bare") ? null : under(pins, ...at(e), el.clientWidth * el.clientHeight * 0.15);
+      const pointed = (e) => el.closest(".bare") ? null : under(pins, ...at(e), el.clientWidth * el.clientHeight * 0.5);
       el.addEventListener("pointerdown", (e) => {
         if (e.button || e.target.closest("button")) return;
         e.preventDefault();
@@ -2606,7 +2606,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.13")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.14")) newest = "new";
       return true;
     }
     async function newMaps() {
