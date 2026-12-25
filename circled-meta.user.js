@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.22
+// @version      0.2.23
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -2592,7 +2592,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     }
     let moved = null;
     function makeRoom() {
-      const list = document.querySelector('[class*="_listItemWrapper_"]')?.parentElement?.parentElement, open = list && !box.hidden && !box.classList.contains("closed") && getComputedStyle(list).position === "absolute" ? list : null;
+      const list = document.querySelector(LIST)?.parentElement?.parentElement, open = list && !box.hidden && !box.classList.contains("closed") && getComputedStyle(list).position === "absolute" ? list : null;
       if (moved && moved !== open) Object.assign(moved.style, { left: "", right: "", bottom: "", opacity: "" });
       if (!(moved = open)) return;
       Object.assign(list.style, { left: "auto", right: "1rem", bottom: "5.5rem" });
@@ -2602,6 +2602,10 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       };
       list.style.opacity = [0.02, 0.25, 0.5, 0.75, 0.98].some((y) => [0.1, 0.9].some((x) => solid(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)))) ? "0" : "";
     }
+    const LIST = '[class*="_listItemWrapper_"]';
+    new MutationObserver((all) => {
+      if (all.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(LIST) || n.querySelector(LIST))))) makeRoom();
+    }).observe(document, { childList: true, subtree: true });
     function draw() {
       showSpots();
       const wrong = wrongMode(), at = where(), playing = at === "live", a = access();
@@ -2788,7 +2792,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.22")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.23")) newest = "new";
       return true;
     }
     async function newMaps() {
