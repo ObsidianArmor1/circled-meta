@@ -67,7 +67,7 @@ When you open a meta, the character in its corner is a rank: Bronze, Silver, Gol
 
 ## Where it can go wrong
 
-On these maps, Claude picked the right country about 97% of the time, and more than half of its guesses were within 50 km. But a good guess doesn't make every meta true:
+On these maps, Claude picked the right country about 96% of the time, and more than half of its guesses were within 50 km. But a good guess doesn't make every meta true:
 
 - **A meta can sound sure and still be wrong**, or be true in more places than it says. If one doesn't match what you know, trust yourself.
 - **Areas are rough sketches**, not exact borders of where something is found.
