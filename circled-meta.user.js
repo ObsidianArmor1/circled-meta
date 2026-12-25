@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.25
+// @version      0.2.26
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -815,6 +815,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     .pano .label b { display: block; font-size: calc(16px * var(--k, 1)); line-height: 1.3; color: #fff; } .pano .label b span { display: block; } .pano .label p { display: none; margin: 4px 0 0; } .pano .label.open { z-index: 1; } .pano .label.open p { display: block; animation: pano-new .15s ease-out; } .pano .label b i { display: inline-block; min-width: 1.25em; margin-right: 6px; border-radius: 4px; color: #1e1a2c; font: 700 .8em/1.25em system-ui, sans-serif; text-align: center; vertical-align: 1px; } .pano .label em { display: none; font-style: normal; } .pano .label.open em:not(:empty) { display: inline; } .pano .label em::before { content: "/"; position: relative; top: -.07em; margin: 0 .1em; } .pano .label.open i:has(em:not(:empty)) { padding: 0 .34em; }
     /* Centers the digits themselves. By line height, the browser's rounding puts them up to half a pixel off. */
     @supports (text-box: trim-both cap alphabetic) { .pano .label b i { line-height: 1; text-box: trim-both cap alphabetic; padding: .28em 0 .265em; } .pano .label.open i:has(em:not(:empty)) { padding: .28em .34em .265em; } }
+    .pano .label.wider.open { max-width: min(calc(576px * var(--k, 1)), 80vw); }
     .pano .label canvas { display: none; border-radius: 5px; margin: 2px 0 8px; } .pano .label.open canvas { display: block; }
     .pano.pano.pano path.veil { fill: #000; fill-rule: evenodd; opacity: 0; transition: opacity .15s; animation: none; } .pano.pano.pano path.veil.lit { opacity: .42; }
     .pano.stepping .label:not(.now, .open), .pano.stepping path:not(.now) { opacity: .4; }
@@ -1158,9 +1159,16 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     };
     const SCREEN = 3840;
     const viewOf = ({ lined, w, h }) => lined && { yaw: lined.yaw, pitch: lined.pitch, fov: lined.fov, w, h };
-    function closeUp({ box: whole, trace: trace2, closer }, s, k, picture) {
-      if (closer === null) return null;
-      const box = closer ?? whole, [x0, y0, x1, y1] = box, bw = x1 - x0, bh = y1 - y0, wide = Math.min(384 * k, innerWidth * 0.8) - 28, high = (closer ? 260 : 124) * k, least = closer ? 1.5 : 2.2, around = closer ? 0.3 : 1;
+    const WIDTH = 384, WIDER = 576, thin = (box) => Boolean(box) && box[2] - box[0] >= 3 * (box[3] - box[1]);
+    function closeUp(clue, s, k, picture) {
+      if (clue.closer === null) return null;
+      const usual = enlarged(clue, s, k, picture, WIDTH);
+      if (usual || !thin(clue.closer)) return usual;
+      const wider = enlarged(clue, s, k, picture, WIDER);
+      return wider && { ...wider, wider: true };
+    }
+    function enlarged({ box: whole, trace: trace2, closer }, s, k, picture, most) {
+      const box = closer ?? whole, [x0, y0, x1, y1] = box, bw = x1 - x0, bh = y1 - y0, wide = Math.min(most * k, innerWidth * 0.8) - 28, high = (closer ? 260 : 124) * k, least = closer ? 1.5 : 2.2, around = closer ? 0.3 : 1;
       const w = Math.round(wide), dpr = Math.min(2, devicePixelRatio || 1), room = Math.min(bw, bh) * around, view = viewOf(picture);
       let scale = Math.min(8 * s, wide / (bw + room), high / (bh + room)), h = Math.round(Math.min(high, (bh + room) * scale)), camera = null, fine = dpr;
       if (view) {
@@ -1288,7 +1296,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       let picked = -1;
       let alone = null, near = null;
       const lights = lighting(el);
-      let lit = 0, before = 0, frame2 = 0;
+      let lit = 0, before = 0, lighter = 0;
       if (!photo.loaded) photo.job.then(() => draw(), () => {
         if (!over) failed?.();
       });
@@ -1317,6 +1325,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
             p.near = cutOut(p.want);
             p.label.prepend(p.near);
           }
+          p.label.classList.toggle("wider", Boolean(p.want?.wider));
         });
         if (!again) for (const p of pins) p.at = null;
         show();
@@ -1329,13 +1338,13 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         const to = globalThis.CircledMetaShapes.shade !== false && there.length && !open2 ? 1 : 0;
         lit = clamp(lit + (to ? ms : -ms) / 200, 0, 1);
         const going = lights.grow(pins, there, ms);
-        frame2 = lit !== to || going ? requestAnimationFrame(light) : 0;
+        lighter = lit !== to || going ? requestAnimationFrame(light) : 0;
         lights.draw(pins, el.clientWidth, el.clientHeight, soft(lit), el.clientHeight / 60);
       }
       function show() {
-        if (!frame2 && !over) {
+        if (!lighter && !over) {
           before = performance.now();
-          frame2 = requestAnimationFrame(light);
+          lighter = requestAnimationFrame(light);
         }
         if (!pins.length) {
           el.classList.remove("reading");
@@ -1415,7 +1424,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(photo.canvas, sx, sy, w / scale, h / scale, 0, 0, canvas.width, canvas.height);
         const [a, b, c, d] = [(x0 - sx) * size2, (y0 - sy) * size2, (x1 - sx) * size2, (y1 - sy) * size2];
-        frame2(ctx, trace2 ? trace2.points.map(([x, y]) => [(x - sx) * size2, (y - sy) * size2]) : [[a, b], [c, b], [c, d], [a, d]], color, dpr, trace2);
+        frame(ctx, trace2 ? trace2.points.map(([x, y]) => [(x - sx) * size2, (y - sy) * size2]) : [[a, b], [c, b], [c, d], [a, d]], color, dpr, trace2);
         return canvas;
       }
       function setClues(clues, partial) {
@@ -1487,7 +1496,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         },
         close() {
           over = true;
-          cancelAnimationFrame(frame2);
+          cancelAnimationFrame(lighter);
           cancelAnimationFrame(gliding);
           peek.stop();
           rest.stop();
@@ -2936,7 +2945,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.25")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.26")) newest = "new";
       return true;
     }
     async function newMaps() {
