@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.24
+// @version      0.2.25
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -96,6 +96,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       const t = resultsToken(path);
       return t && game?.state === "finished" && (game.token === t || game.type === "challenge" && game.challenge === t) ? game.token : null;
     };
+    const mapPage = (path) => path.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?maps\/([0-9a-zA-Z-]+)\/?$/)?.[1] ?? null;
     const gameHere = (path, game) => soloToken(path) ?? oldGame(path, game) ?? (game?.type === "challenge" && game.challenge && game.challenge === challengeToken(path) ? game.token : null) ?? (game?.type === "liveChallenge" && partyPage(path, game.token) ? game.token : null);
     function decodePano(id) {
       if (typeof id !== "string" || !id) return null;
@@ -296,7 +297,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
       return false;
     };
-    globalThis.CircledMetaGame = { newer, modeOf, partyPage, soloToken, resultsToken, challengeToken, gameHere, challenge, decodePano, access, liveView, reviewView, distance, kmBetween, estimateScore, exactScores, findGame };
+    globalThis.CircledMetaGame = { mapPage, newer, modeOf, partyPage, soloToken, resultsToken, challengeToken, gameHere, challenge, decodePano, access, liveView, reviewView, distance, kmBetween, estimateScore, exactScores, findGame };
   })();
 
   // src/ranks.js
@@ -2013,6 +2014,131 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     globalThis.CircledMetaPano = { titleOf, numberOf, open, openPhoto, ready, tilt, traced, joint, layout, fitIn, tie, follow, aim, limits, glide, ease, flight, toDirection, inPicture, toScreen, outline, facing, turn, sharpEnough, visibleTiles, fovForZoom };
   })();
 
+  // src/setup.js
+  (() => {
+    const G = globalThis.CircledMetaGame, NAMES = { nomove: "No Move", nmpz: "NMPZ" }, NUMBER = { nomove: "1", nmpz: "2" };
+    const LAST = "quickplay-variant", OWN = "circled-meta-own-mode";
+    const last = () => localStorage.getItem(LAST) ?? "0", keep = (v) => v === "0" ? localStorage.removeItem(LAST) : localStorage.setItem(LAST, v);
+    const tell = () => dispatchEvent(new StorageEvent("storage", { key: LAST, storageArea: localStorage }));
+    let maps = [], at = "", done = false, tries = 0, note = null;
+    const here = () => {
+      const id = G.mapPage(location.pathname);
+      return id ? maps.find((m) => m.ids.includes(id) && NAMES[m.mode]) ?? null : null;
+    };
+    const tabs = () => {
+      const all = [...document.querySelectorAll('[class*="_desktopBar_"] [role="tablist"] [role="tab"]')];
+      return all.length === 3 ? all : null;
+    };
+    const picked = (all) => {
+      const i = all.findIndex((t) => t.getAttribute("aria-selected") === "true");
+      return i < 0 ? null : String(i);
+    };
+    function putBack() {
+      const own = localStorage.getItem(OWN);
+      if (own === null) return;
+      localStorage.removeItem(OWN);
+      keep(own);
+    }
+    function agree() {
+      const map = here(), all = map && done && tabs(), mode = all && picked(all);
+      if (!mode || mode === last() || !all[0].offsetWidth) return;
+      if (mode === NUMBER[map.mode] && localStorage.getItem(OWN) === null) localStorage.setItem(OWN, last());
+      keep(mode);
+      tell();
+    }
+    function say(map, all) {
+      const right = picked(all) === NUMBER[map.mode], bar = all[0].closest('[class*="_settings_"]');
+      if (!bar) return;
+      if (!note) {
+        note = document.createElement("div");
+        note.style.cssText = "position: relative; width: 0; align-self: stretch;";
+        note.setAttribute("role", "status");
+        note.attachShadow({ mode: "open" }).innerHTML = `<style>p { position: absolute; left: 6px; top: 0; bottom: 0; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; line-height: 1.25; color: #e4dcff; text-wrap: balance; } p[hidden] { display: none; } p.wrong { color: #ffca52; font-weight: 700; } svg { flex: none; width: 22px; height: 22px; }</style><p>${globalThis.CircledMetaMark}<span></span></p>`;
+      }
+      const p = note.shadowRoot.querySelector("p"), text = right ? `Metas here are made for ${NAMES[map.mode]}` : `Metas only show in ${NAMES[map.mode]}`;
+      if (p.lastChild.textContent !== text) {
+        p.lastChild.textContent = text;
+        p.className = right ? "" : "wrong";
+      }
+      if (note.parentNode !== bar) bar.append(note);
+      const whole = bar.closest('[class*="_desktopBar_"]'), mine = note.getBoundingClientRect(), play = whole.querySelector('[class*="_action_"]')?.getBoundingClientRect(), beside = play && play.top < mine.bottom;
+      const room = Math.floor((beside ? play.left : whole.getBoundingClientRect().right) - mine.left - 18);
+      p.style.width = `${room}px`;
+      p.hidden = room < 130;
+    }
+    function look() {
+      const map = here();
+      if (at !== location.pathname) {
+        if (at && !map) putBack();
+        at = location.pathname;
+        done = false;
+        tries = 0;
+      }
+      if (!map) {
+        note?.remove();
+        if (done || !G.mapPage(location.pathname)) return;
+        const all2 = tabs();
+        if (all2) {
+          if (moved && picked(all2) !== last()) all2[Number(last())]?.click();
+          done = true;
+        }
+        return;
+      }
+      const all = tabs();
+      if (!all) return;
+      if (!done) {
+        const want = NUMBER[map.mode];
+        if (picked(all) !== want && tries++ < 20) {
+          if (localStorage.getItem(OWN) === null) localStorage.setItem(OWN, last());
+          all[Number(want)].click();
+          return void setTimeout(look, 50);
+        }
+        done = true;
+        moved = true;
+        agree();
+      }
+      say(map, all);
+    }
+    let moved = false;
+    globalThis.navigation?.addEventListener("navigate", (e) => {
+      const to = new URL(e.destination.url).pathname;
+      if (to !== location.pathname) putBack();
+    });
+    addEventListener("pagehide", putBack);
+    addEventListener("pageshow", (e) => {
+      if (e.persisted) agree();
+    });
+    addEventListener("focus", agree);
+    addEventListener("pointerdown", agree, true);
+    addEventListener("click", (e) => {
+      if (!e.isTrusted || !here() || !done) return;
+      const all = tabs(), t = all?.find((x) => x.contains(e.target));
+      if (!t && !e.target.closest?.('[role="tab"]')) return;
+      setTimeout(() => {
+        if (last() !== NUMBER[here()?.mode]) localStorage.removeItem(OWN);
+        look();
+      });
+    }, true);
+    let soon = 0;
+    new MutationObserver(() => {
+      if (!soon && !done && maps.length && G.mapPage(location.pathname)) soon = requestAnimationFrame(() => {
+        soon = 0;
+        look();
+      });
+    }).observe(document, { childList: true, subtree: true });
+    setInterval(() => {
+      if (maps.length) look();
+    }, 500);
+    addEventListener("resize", () => {
+      if (note?.isConnected) look();
+    });
+    globalThis.CircledMetaSetup = { use(list) {
+      maps = list;
+      if (!here()) putBack();
+      look();
+    } };
+  })();
+
   // src/main.js
   var replies = /* @__PURE__ */ new Map();
   var count = 0;
@@ -2090,6 +2216,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     const looked = /* @__PURE__ */ new Map();
     const COLORS = ["#ff7a45", "#b07cff", "#ffd23f", "#3ddc84", "#4db8ff", "#ff6fb5", "#f4f4f5", "#9be7d8", "#b5e61d"];
     const MARK = `<svg class="mark" viewBox="0 0 24 24" fill-opacity=".25" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" fill="#ffb91a" stroke="#ffb91a" d="M3.2 5.20C4.1 4.03 6.03 2.57 7.6 2.20C9.17 1.83 11.23 2.27 12.6 3.00C13.97 3.73 15.4 5.37 15.8 6.60C16.2 7.83 15.1 9.17 15 10.40C14.9 11.63 15.73 12.97 15.2 14.00C14.67 15.03 13.13 16.33 11.8 16.60C10.47 16.87 8.4 16.3 7.2 15.60C6 14.9 5.43 13.47 4.6 12.40C3.77 11.33 2.43 10.4 2.2 9.20C1.97 8 2.3 6.37 3.2 5.20Z"/><path pathLength="1" fill="#b07cff" stroke="#b07cff" d="M10.2 8.40C11.23 7.53 13 7.37 14.4 7.40C15.8 7.43 17.4 7.83 18.6 8.60C19.8 9.37 21.17 10.87 21.6 12.00C22.03 13.13 21.4 14.2 21.2 15.40C21 16.6 21.17 18.13 20.4 19.20C19.63 20.27 17.97 21.57 16.6 21.80C15.23 22.03 13.37 21.37 12.2 20.60C11.03 19.83 10.27 18.53 9.6 17.20C8.93 15.87 8.1 14.07 8.2 12.60C8.3 11.13 9.17 9.27 10.2 8.40Z"/><circle cx="11.9" cy="12" r="1.8" fill="#f1f1f3" fill-opacity="1"/></svg>`;
+    globalThis.CircledMetaMark = MARK;
     const PIN = `<svg class="pin" aria-hidden="true" viewBox="0 0 40 52"><path d="M20 2C10.3 2 3 9.4 3 18.7 3 30 13.5 37.5 20 50 26.5 37.5 37 30 37 18.7 37 9.4 29.7 2 20 2Z" fill="#D97757" stroke="#fff" stroke-width="2.5"/><path fill="#fff" d="M11.97 21.62L16.82 19.44L16.91 19.22L17.05 19.45L16.84 19.44L16.12 19.37L13.65 19.23L11.51 19.07L9.44 18.87L8.92 18.71L8.49 17.79L8.56 17.34L9.03 16.93L9.66 17.02L11.04 17.18L13.12 17.42L14.63 17.57L16.86 17.94L17.21 17.95L17.30 18.10L17.19 18.02L17.10 17.93L15.01 16.47L12.75 14.93L11.56 14.04L10.93 13.59L10.61 13.18L10.47 12.30L11.04 11.69L11.82 11.76L12.01 11.82L12.80 12.44L14.49 13.79L16.70 15.45L17.02 15.72L17.55 15.64L17.57 15.58L17.44 15.34L16.40 13.21L15.30 11.03L14.81 10.12L14.68 9.60L14.64 9.45L14.62 9.30L14.60 9.15L14.59 8.99L15.15 8.21L15.46 8.14L16.22 8.33L16.53 8.66L17.01 9.89L17.78 11.81L18.97 14.44L19.32 15.22L19.51 15.93L19.58 16.15L19.60 15.82L19.60 15.68L19.71 14.08L19.91 12.12L20.10 9.59L20.17 8.88L20.51 8.02L21.22 7.55L21.78 7.81L22.24 8.45L22.19 8.86L21.94 10.60L21.44 13.32L21.11 15.15L21.44 15.32L21.66 15.07L22.55 13.84L24.02 11.87L24.67 11.08L25.42 10.20L25.89 9.77L26.73 9.64L27.26 10.52L26.91 11.56L25.95 12.84L25.16 13.93L24.02 15.53L23.45 16.38L23.54 16.49L23.72 16.44L26.41 15.42L27.87 14.92L29.62 14.34L30.49 14.63L30.65 15.02L30.47 15.89L28.63 16.66L26.45 17.46L23.23 18.77L23.20 18.80L23.23 19.14L24.76 19.20L25.41 19.21L27.00 19.14L29.98 19.22L30.79 19.66L31.29 20.22L31.25 20.67L30.09 21.29L28.46 21.01L24.65 20.33L23.34 20.09L23.35 19.92L23.34 20.05L24.45 21.08L26.51 22.77L29.07 24.99L29.16 25.64L28.76 26.25L28.39 26.26L26.10 24.78L25.22 24.08L23.24 22.58L23.10 22.61L22.71 23.18L23.09 23.88L25.12 27.69L25.18 28.78L25.01 29.11L24.44 29.24L23.83 29.03L22.63 26.92L21.41 24.59L20.59 22.41L20.45 22.50L19.72 29.66L19.41 30.03L18.69 30.29L18.09 29.84L17.77 29.10L18.11 27.64L18.51 25.74L18.83 24.23L19.12 22.35L19.30 21.73L19.29 21.68L19.28 21.73L17.87 23.61L15.73 26.44L14.01 28.17L13.57 28.31L12.79 27.87L12.82 27.20L13.21 26.64L15.57 23.74L16.98 21.93L17.91 20.91L17.80 20.67L17.75 20.66L11.20 24.17L10.08 24.21L9.63 23.70L9.75 22.96L10.00 22.75Z"/></svg>`;
     const host = document.createElement("div");
     const root = host.attachShadow({ mode: "closed" });
@@ -2113,6 +2240,9 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     .switch { display: block; } .switch button { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 5px 0; background: none; border: 0; text-align: left; } .switch button:hover { background: none; } .switch button::after { content: ""; flex: none; width: 34px; height: 20px; border-radius: 10px; background: radial-gradient(circle at 10px 10px, #f1f1f3 7.5px, transparent 8.5px) #504869; } .switch [aria-checked=true]::after { background: radial-gradient(circle at 24px 10px, #1e1a2c 7.5px, transparent 8.5px) #ffb91a; }
     /* Challenges and parties list the players at the top left, so there it sits below the list. */
     .low { top: 150px; max-height: calc(100vh - 262px); } .closed.low { top: min(490px, 100vh - 230px); }
+    /* After a challenge's round its leaderboard is at the top left, at most this tall. Open or folded, during the round too, this stays just below it. */
+    .board, .closed.board { top: calc(2rem + min(53vh, 100vh - 26rem) + 12px); max-height: calc(100vh - 2rem - min(53vh, 100vh - 26rem) - 32px); } .board.playing:not(.closed) { max-height: calc(100vh - 2rem - min(53vh, 100vh - 26rem) - 162px); }
+    @media (max-width: 1400px) { .board:not(.closed) { max-height: calc(100vh - 2rem - min(53vh, 100vh - 26rem) - 124px); } } /* There GeoGuessr's bar reaches under it. */
     header button svg { display: block; width: 16px; height: 16px; } .closed .gear, .playing .gear { display: none; } .toggle .chevron { transform: rotate(90deg); }
     .gear[aria-expanded=true] { background: #3a3354; } .settings { display: flex; flex-direction: column; gap: 8px; }
     .pick { text-wrap: balance; } .update { align-self: center; margin-top: 2px; color: #ffb91a; font-size: 13px; text-underline-offset: 3px; } .update[hidden] { display: none; } .update:hover { color: #ffca52; }
@@ -2596,6 +2726,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     }
     let moved = null;
     function makeRoom() {
+      box.classList.toggle("board", inChallenge() && !box.classList.contains("atmap") && !overall());
       const list = document.querySelector(LIST)?.parentElement?.parentElement, open = list && !box.hidden && !box.classList.contains("closed") && getComputedStyle(list).position === "absolute" ? list : null;
       if (moved && moved !== open) Object.assign(moved.style, { left: "", right: "", bottom: "", opacity: "" });
       if (!(moved = open)) return;
@@ -2607,6 +2738,8 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       list.style.opacity = [0.02, 0.25, 0.5, 0.75, 0.98].some((y) => [0.1, 0.9].some((x) => solid(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)))) ? "0" : "";
     }
     const LIST = '[class*="_listItemWrapper_"]';
+    const inChallenge = () => Boolean(G.challengeToken(location.pathname)) || game?.type === "challenge" && !/\/(?:party|live-challenge)(?:\/|$)/.test(location.pathname);
+    const overall = () => Boolean(G.resultsToken(location.pathname) || document.querySelector('[data-qa="final-result-score"], [data-qa="dc-end-continue"]'));
     new MutationObserver((all) => {
       if (all.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(LIST) || n.querySelector(LIST))))) makeRoom();
     }).observe(document, { childList: true, subtree: true });
@@ -2619,7 +2752,8 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         return showAreas(null);
       }
       box.classList.toggle("closed", !opened[at]);
-      box.classList.toggle("low", !G.soloToken(location.pathname) && game?.type !== "standard");
+      box.classList.toggle("low", !inChallenge() && !G.soloToken(location.pathname) && game?.type !== "standard");
+      makeRoom();
       box.classList.toggle("playing", playing || Boolean(wrong));
       $(".toggle").setAttribute("aria-expanded", String(opened[at]));
       $(".toggle").setAttribute("aria-label", opened[at] ? "Fold up Circled Meta" : "Open Circled Meta");
@@ -2798,10 +2932,11 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
+      globalThis.CircledMetaSetup.use(maps);
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.24")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.25")) newest = "new";
       return true;
     }
     async function newMaps() {
