@@ -54,6 +54,10 @@ They're behind the sliders button at the top of the panel. To get hints while yo
 3. A simple check compared that with the real place, and left out the few rounds where Claude was clearly off. Nobody has read through all the clues.
 4. When you finish a round, the script loads what was saved for that place. Claude isn't running while you play, so it can't answer questions or react to your guess.
 
+## Ranks
+
+When you open a clue, the character in its corner is a rank: Bronze, Silver, Gold, Master, or Champion. It's supposed to show how many GeoGuessr players know that clue and can use it reliably, from Bronze (nearly everyone) to Champion (almost no one). Claude picked the ranks, and they're not good right now.
+
 ## Where it can go wrong
 
 On these maps, Claude picked the right country about 97% of the time, and more than half of its guesses were within 50 km. But a good guess doesn't make every clue true:
