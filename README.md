@@ -2,7 +2,7 @@
 
 See the clues in each GeoGuessr round, circled in the photo by Claude, and where in the world they point.
 
-It only works on its own maps, because the clues were written ahead of time. For now, that's [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474). It's free, and you don't need an account or an API key.
+It only works on its own maps, because the clues were written ahead of time: [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474) and [Circled Meta NMPZ](https://www.geoguessr.com/maps/6b2dd48b48382652f3a8002c). It's free, and you don't need an account or an API key.
 
 ## Install
 
@@ -12,7 +12,9 @@ It only works on its own maps, because the clues were written ahead of time. For
 
 ## Play
 
-1. Start a game on [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474) with **moving off, and panning and zooming on**.
+1. Start a game on one of the maps, with the settings it was made for:
+   - [Circled Meta No Move](https://www.geoguessr.com/maps/6b2dc928c636cd24c275c474): **moving off, panning and zooming on**
+   - [Circled Meta NMPZ](https://www.geoguessr.com/maps/6b2dd48b48382652f3a8002c): **moving, panning, and zooming all off**
 2. Guess. The clues, Claude's own guess, and the areas the clues point to show up with the result.
 3. Press **C** to see the clues in the photo, and the number keys to go to a clue.
 
