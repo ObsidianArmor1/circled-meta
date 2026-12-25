@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.11
+// @version      0.2.12
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -2045,7 +2045,9 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (b.clientHeight > 60) $(".shape path").setAttribute("d", edge(b.clientWidth, b.clientHeight));
     }).observe($(".box"));
     const box = $(".box");
-    for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, (e) => e.stopPropagation());
+    for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, (e) => {
+      if (e.code !== "KeyV") e.stopPropagation();
+    });
     for (const t of ["pointerdown", "pointermove", "pointerup", "mousedown", "mousemove", "mouseup", "wheel"]) $(".pop").addEventListener(t, (e) => e.stopPropagation());
     const make = (tag, text, cls) => {
       const e = document.createElement(tag);
@@ -2120,7 +2122,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       showSpots();
     }
     function showSpots() {
-      const a = access(), show = on.spotsOn && !away && a.outlines && spots?.round === `${game.token}:${game.round}`, id = show ? `${spots.round}/${on.shade}` : "";
+      const a = access(), show = on.spotsOn && !hiding() && a.outlines && spots?.round === `${game.token}:${game.round}`, id = show ? `${spots.round}/${on.shade}` : "";
       if (id === outlined) return;
       outlined = id;
       window.postMessage({ source: "circled-meta-spots", ...show && { ...spots, shade: on.shade } }, location.origin);
@@ -2251,7 +2253,9 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       } catch {
       }
     }
-    let away = false, bare = false, full = "", looking = null;
+    const hiding = () => "gameHudHidden" in document.documentElement.dataset;
+    new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-game-hud-hidden"] });
+    let bare = false, full = "", looking = null;
     const marked = (t) => t.clues.map((c, i) => ({ ...c, color: COLORS[i] })).filter((c) => c.box);
     const flat = (t) => Boolean(t?.picture?.data) && !t.failed;
     const around = (t) => Boolean(t?.picture?.pano) && !t.failed && t.clues.some((c) => c.box);
@@ -2360,14 +2364,6 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         }
         return;
       }
-      if (e.code === "KeyV" && where() === "live") {
-        if (!e.repeat) {
-          root.activeElement?.blur();
-          away = !away;
-          draw();
-        }
-        return;
-      }
       if (outlined && !open && n && spots?.spots[n - 1]) {
         take();
         if (!e.repeat) window.postMessage({ source: "circled-meta-spots", pick: n }, location.origin);
@@ -2436,7 +2432,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
     function draw() {
       showSpots();
       const wrong = wrongMode(), at = where(), playing = at === "live", a = access();
-      box.hidden = !here() || away && playing;
+      box.hidden = !here() || hiding() && playing;
       if (!here()) {
         drawPicture(null);
         return showAreas(null);
@@ -2610,7 +2606,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.11")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.12")) newest = "new";
       return true;
     }
     async function newMaps() {
@@ -2634,11 +2630,12 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       }
       update();
       if (G.resultsToken(location.pathname)) return openOld();
+      const known = () => link ? Boolean(G.gameHere(location.pathname, game)) : game?.token === token;
       for (const wait of link ? [1500] : token ? [1500, 2500] : []) {
         await pause(wait);
-        if (G.gameHere(location.pathname, game) || (link ? link !== G.challengeToken(location.pathname) : token !== G.soloToken(location.pathname))) return;
+        if (known() || (link ? link !== G.challengeToken(location.pathname) : token !== G.soloToken(location.pathname))) return;
         const found = await load(link ? `/api/v3/challenges/${link}/game` : `/api/v3/games/${token}`);
-        if (G.gameHere(location.pathname, game)) return;
+        if (known()) return;
         if (link ? found?.type === "challenge" : found?.token === token) {
           game = link ? { ...found, challenge: link } : found;
           return update();
