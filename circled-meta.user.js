@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.12
+// @version      0.2.13
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -2606,15 +2606,16 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       asking = false;
       if (!Array.isArray(m?.maps)) return false;
       maps = m.maps;
-      if (!newest && G.newer(m.latest, "0.2.12")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.13")) newest = "new";
       return true;
     }
     async function newMaps() {
-      if (!game?.token || premade() || asking || checked === game.token || performance.now() - triedMaps < 6e4) return;
+      if (!game?.token || asking || checked === game.token || performance.now() - triedMaps < 6e4) return;
       const token = game.token;
       if (await getMaps()) {
         checked = token;
         if (premade()) update();
+        else draw();
       }
     }
     async function start() {
