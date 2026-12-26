@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.29
+// @version      0.2.30
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1925,7 +1925,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         const w = el.clientWidth, h = el.clientHeight;
         return b.drawn ? enters(b.drawn, w, h) : b.w * b.h < 0.98 * w * h;
       };
-      const pointed = (e, click) => el.closest(".bare") ? null : under(pins, ...at(e), el.clientWidth * el.clientHeight * 0.5, (p) => Boolean(click && back && current && p !== current && seenBig(p)));
+      const pointed = (e, click) => el.closest(".bare") ? null : under(pins, ...at(e), el.clientWidth * el.clientHeight * 0.5, (p) => click ? Boolean(back && current && p !== current && seenBig(p)) : p === current || p === near);
       el.addEventListener("pointerdown", (e) => {
         if (e.button || e.target.closest("button")) return;
         e.preventDefault();
@@ -2973,7 +2973,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.29")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.30")) newest = "new";
       return true;
     }
     async function newMaps() {
