@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.32
+// @version      0.2.33
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -1167,6 +1167,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         clearTimeout(wait);
       } };
     }
+    const tabbed = (from, back, n) => (from + 1 + (back ? -1 : 1) + n + 1) % (n + 1) - 1;
     const numberOf = (e) => Number(/^[1-9]$/.test(e.key) ? e.key : /^Digit([1-9])$/.exec(e.code)?.[1] ?? 0);
     async function tile(pano, key) {
       const [z, x, y] = key.split("/");
@@ -1539,6 +1540,10 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         },
         // The arrow keys go through the descriptions, and A closes the open one. Space and Enter are the game's.
         key(e) {
+          if (e.key === "Tab") {
+            if (!e.repeat && !el.closest(".bare")) go(tabbed(at(), e.shiftKey, pins.length));
+            return true;
+          }
           const does = pins.length > 0 && !el.closest(".bare") && { ArrowRight: forward, ArrowLeft: backward, a: close, A: close }[e.key];
           if (does) {
             if (!e.repeat) does();
@@ -2027,6 +2032,13 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         // photo page. Numbers turn to a clue, and the one after the last goes back too. The rest works as in Street View.
         key(e) {
           if (!camera.w) measure();
+          if (e.key === "Tab") {
+            const n2 = pins.length, to = tabbed(last, e.shiftKey, n2);
+            if (e.repeat || !n2) return true;
+            if (to < 0 && current) goBack();
+            else goTo(pins[to < 0 ? e.shiftKey ? n2 - 1 : 0 : to]);
+            return true;
+          }
           const way = pins.length > 0 && { ArrowRight: 1, ArrowLeft: -1, a: 0, A: 0 }[e.key];
           if (typeof way === "number") {
             const to = way ? last + way : -1;
@@ -2706,9 +2718,8 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
         e.stopImmediatePropagation();
       };
       if (e.key === "Tab" && open && looking) {
-        const last = looking.view.selected() === marked(lessons.get(shown)).length - 1;
         take();
-        looking.view.key({ key: e.shiftKey ? "ArrowLeft" : last ? "a" : "ArrowRight", repeat: e.repeat });
+        looking.view.key(e);
         return;
       }
       const way = outlined && !open && spots?.spots.length ? throughOf(e, spots.fixed) : null;
@@ -3011,7 +3022,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.32")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.33")) newest = "new";
       return true;
     }
     async function newMaps() {
