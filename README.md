@@ -64,7 +64,7 @@ They're behind the sliders button at the top of the panel. To get hints before y
 
 ## Ranks
 
-When you open a meta, the character in its corner is a rank: Bronze, Silver, Gold, Master, or Champion. It's supposed to show how many GeoGuessr players know that meta and can use it reliably, from Bronze (nearly everyone) to Champion (almost no one). Claude picked the ranks, and they're not good right now.
+When you open a meta, the character in its corner is a rank: Bronze, Silver, Gold, Master, or Champion. It shows how early players usually learn that meta, from Bronze (one of the first things anyone learns) to Champion (almost nobody learns it). Claude picked the ranks and no strong player has checked them yet, so some will be off.
 
 ## Where it can go wrong
 
