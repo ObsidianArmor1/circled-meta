@@ -40,7 +40,7 @@ You can also wait until the game is over, and look back at any round from the pa
 | **Tab** | Goes through the metas one by one, in all the same places. **Shift+Tab** goes back |
 | **← →** | In the photo, and in NMPZ rounds with outlines on, does the same. **A** goes back to the start |
 | **Shift** | In the photo, hold it and point at a meta to see it by itself |
-| **V** | Hold it during a round to hide the panel and the outlines, along with GeoGuessr's own buttons. In the photo, it hides the metas until you press it again |
+| **V** | Hold it during a round to hide the panel and the outlines, along with GeoGuessr's own buttons. On the map after a round and in the photo, it hides the metas until you press it again |
 
 On the No Move map, you can also drag and scroll to look around in the photo.
 
