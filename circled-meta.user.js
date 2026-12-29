@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Circled Meta
 // @namespace    circled-meta
-// @version      0.2.44
+// @version      0.2.45
 // @description  See the metas in each round of the Circled Meta maps, and where in the world they point.
 // @match        https://www.geoguessr.com/*
 // @run-at       document-start
@@ -171,6 +171,8 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       };
     }
     function distance(km, miles, rough) {
+      const short = Math.round(km * (miles ? 1093.6133 : 1e3));
+      if (!rough && short < (miles ? 1760 : 1e3)) return `${short.toLocaleString("en-US")} ${miles ? "yd" : "m"}`;
       const n = miles ? km / 1.609344 : km, said = n < 10 && !rough ? n.toFixed(1) : Math.round(n).toLocaleString("en-US");
       return `${rough && said === "0" ? "under 1" : said} ${!miles ? "km" : said === "1" || rough && said === "0" ? "mile" : "miles"}`;
     }
@@ -3048,7 +3050,7 @@ const { Math, Object, Array, Number, Boolean, String, Map, Set, Infinity, perfor
       if (on.spotsOn) {
         for (const { outlines } of maps) if (outlines) saved({ type: "outlines", name: outlines, had: true });
       }
-      if (!newest && G.newer(m.latest, "0.2.44")) newest = "new";
+      if (!newest && G.newer(m.latest, "0.2.45")) newest = "new";
       return true;
     }
     async function newMaps() {
